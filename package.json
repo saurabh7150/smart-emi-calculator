@@ -1,0 +1,26 @@
+{
+  "name": "bada-finance-smart-emi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "npx http-server www -p 8080 -c-1",
+    "test": "node --test tests/engine.test.js",
+    "test:ui": "node tests/ui.mjs",
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "playwright": "1.66.1"
+  }
+}

@@ -1,0 +1,152 @@
+# Every push: test, build the Android app and open it on an emulator.
+# On main, when all of that passes: update the website and the shared test APK.
+name: Test and build
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Loan maths
+        run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Screens, phone and desktop, English and Hindi
+        run: npm run test:ui
+        env:
+          SHOTS: test-shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: test-shots
+          if-no-files-found: ignore
+
+  android:
+    name: Android app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Build the test APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Check that the store build works, with a throwaway key
+        working-directory: android
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/throwaway.jks" ANDROID_KEY_ALIAS=check
+          export ANDROID_KEYSTORE_PASSWORD=throwaway ANDROID_KEY_PASSWORD=throwaway
+          keytool -genkeypair -keystore "$ANDROID_KEYSTORE_PATH" -alias check -keyalg RSA -keysize 2048 \
+            -validity 1 -storepass throwaway -keypass throwaway -dname CN=check
+          ./gradlew bundleRelease assembleRelease
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk smart-emi-test.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: smart-emi-test-apk
+          path: smart-emi-test.apk
+          if-no-files-found: error
+
+  android-open:
+    name: Open the app on Android
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: smart-emi-test-apk
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash .github/scripts/open-app.sh smart-emi-test.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-screenshot
+          path: android-shot
+          if-no-files-found: ignore
+
+  website:
+    name: Publish the website
+    if: github.ref == 'refs/heads/main'
+    needs: [test, android-open]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: www
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  share-apk:
+    name: Publish the test APK
+    if: github.ref == 'refs/heads/main'
+    needs: [test, android-open]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: smart-emi-test-apk
+      - name: Replace the APK in the "test-build" release, so its link never changes
+        run: |
+          notes="Android test build ${GITHUB_RUN_NUMBER}, from ${GITHUB_SHA::7}. Remove the previous test build before installing this one."
+          if gh release view test-build >/dev/null 2>&1; then
+            gh release upload test-build smart-emi-test.apk --clobber
+            gh release edit test-build --notes "$notes"
+          else
+            gh release create test-build smart-emi-test.apk --prerelease --target "$GITHUB_SHA" --title "Latest test build" --notes "$notes"
+          fi

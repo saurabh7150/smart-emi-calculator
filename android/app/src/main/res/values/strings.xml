@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bada Finance EMI</string>
+    <string name="title_activity_main">Bada Finance EMI</string>
+    <string name="package_name">com.badafinance.smartemi</string>
+    <string name="custom_url_scheme">com.badafinance.smartemi</string>
+</resources>

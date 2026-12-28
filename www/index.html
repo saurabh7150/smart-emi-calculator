@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart EMI calculator | Bada Finance</title>
+<meta name="claude:search" content="A loan calculator for Bada Finance in English and Hindi. It works out EMI and true yearly cost, ranks loan offers, plans early repayment, combines several EMIs into one loan and suggests a comfortable EMI. Purple and gold, made for phones and desktop.">
+<meta name="description" content="See what a loan really costs. Compare offers, close loans early, combine EMIs and find a comfortable EMI. Free, no sign-up.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3F2D5C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <img src="icons/logo-white.png" alt="Bada Finance" width="190" height="23">
+    <div class="tools">
+      <button type="button" id="lang" lang="hi">हिन्दी</button>
+      <button type="button" id="open-saved"><span id="saved-label">My loans</span> <b id="saved-count" hidden></b></button>
+    </div>
+  </div>
+  <nav id="nav" aria-label="Calculators"></nav>
+</header>
+<main class="wrap">
+  <div class="head"><h1 id="q">What will this loan really cost?</h1><button type="button" class="link" id="reset">Reset</button></div>
+  <p class="sub" id="note"></p>
+  <div class="cols">
+    <form id="inputs" autocomplete="off" novalidate></form>
+    <section id="results" aria-label="Result"></section>
+  </div>
+</main>
+<footer class="wrap"><p id="legal"></p><p id="privacy"></p></footer>
+<a id="peek" href="#results" hidden><span></span><b></b></a>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="saved" aria-labelledby="saved-title"></dialog>
+<div id="tip" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
