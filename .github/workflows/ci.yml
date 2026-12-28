@@ -1,5 +1,5 @@
 # Every push: test, build the Android app and open it on an emulator.
-# On main, when all of that passes: update the website and the shared test APK.
+# On main, when all of that passes: update the shared test APK. Vercel publishes the website (vercel.json).
 name: Test and build
 
 on:
@@ -105,26 +105,6 @@ jobs:
           name: android-screenshot
           path: android-shot
           if-no-files-found: ignore
-
-  website:
-    name: Publish the website
-    if: github.ref == 'refs/heads/main'
-    needs: [test, android-open]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: www
-      - id: deploy
-        uses: actions/deploy-pages@v5
 
   share-apk:
     name: Publish the test APK

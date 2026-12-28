@@ -23,10 +23,9 @@ One codebase for the website, the installable web app and the Android and iOS ap
 After changing a file in `www/`, raise the number in `CACHE` in `www/sw.js`.
 
 ## Automatic builds
-Every push runs **Test and build** (see the Actions tab): loan maths tests, browser tests, an Android build, and a check that the app opens on an Android emulator. When a push to `main` passes, it also updates:
+Every push runs **Test and build** (see the Actions tab): loan maths tests, browser tests, an Android build, and a check that the app opens on an Android emulator. When a push to `main` passes, it also updates the test app: https://github.com/saurabh7150/smart-emi-calculator/releases/download/test-build/smart-emi-test.apk
 
-- the website: https://saurabh7150.github.io/smart-emi-calculator/
-- the test app: https://github.com/saurabh7150/smart-emi-calculator/releases/download/test-build/smart-emi-test.apk
+The website is hosted on Vercel, which publishes `www/` on every push to `main`. `vercel.json` holds the settings, so importing the repository needs none.
 
 The test app has its own id (`com.badafinance.smartemi.test`). Each build has a new temporary signature, so remove the old test app before installing a newer one.
 
