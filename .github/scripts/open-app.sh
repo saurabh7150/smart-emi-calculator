@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
-# Installs the APK on the running emulator, opens it and waits for the calculator to show an EMI.
+# Installs the APK on the running emulator, opens it and checks that the calculator shows an EMI.
 set -euo pipefail
 app=com.badafinance.smartemi.test
 mkdir -p android-shot
 adb install "$1"
 adb logcat -c
 adb shell am start -W -n "$app/com.badafinance.smartemi.MainActivity"
-for _ in $(seq 24); do
-  sleep 5
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || continue
-  adb shell cat /sdcard/ui.xml > android-shot/ui.xml
-  if grep -q 'What will this loan really cost' android-shot/ui.xml && grep -q '₹' android-shot/ui.xml; then
-    adb exec-out screencap -p > android-shot/app.png
-    adb shell pidof "$app"
-    echo "The calculator opened."
-    exit 0
-  fi
-done
+pid=$(adb shell pidof "$app" | tr -d '\r')
+# The test build lets us look inside its web view.
+adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid"
+if node .github/scripts/read-app.mjs && [ -n "$(adb shell pidof "$app")" ]; then
+  sleep 2
+  adb exec-out screencap -p > android-shot/app.png
+  echo "The calculator opened."
+  exit 0
+fi
 adb exec-out screencap -p > android-shot/app.png || true
-adb logcat -d | grep -iE 'AndroidRuntime|chromium|Capacitor' | tail -60 || true
-echo "The calculator did not appear within 2 minutes." >&2
+echo "--- what is on the screen"
+adb shell uiautomator dump /sdcard/ui.xml || true
+adb shell cat /sdcard/ui.xml | grep -oE ' (text|package)="[^"]+"' | sort -u | head -60 || true
+echo "--- app log"
+adb logcat -d --pid="$pid" | tail -120 || true
+echo "The calculator did not appear." >&2
 exit 1
