@@ -121,12 +121,16 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: smart-emi-test-apk
-      - name: Replace the APK in the "test-build" release, so its link never changes
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-screenshot
+      - run: mv app.png android-screenshot.png
+      - name: Replace the APK and screenshot in the "test-build" release, so its link never changes
         run: |
           notes="Android test build ${GITHUB_RUN_NUMBER}, from ${GITHUB_SHA::7}. Remove the previous test build before installing this one."
           if gh release view test-build >/dev/null 2>&1; then
-            gh release upload test-build smart-emi-test.apk --clobber
+            gh release upload test-build smart-emi-test.apk android-screenshot.png --clobber
             gh release edit test-build --notes "$notes"
           else
-            gh release create test-build smart-emi-test.apk --prerelease --target "$GITHUB_SHA" --title "Latest test build" --notes "$notes"
+            gh release create test-build smart-emi-test.apk android-screenshot.png --prerelease --target "$GITHUB_SHA" --title "Latest test build" --notes "$notes"
           fi
