@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
-// The version name comes from package.json. The build pipeline passes the version code, which must rise with every release.
+// Both come from package.json: 1.2.3 gives version code 10203. Google Play needs a higher code for every upload, so raise the version each time.
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
-def appBuild = (System.getenv('BUILD_NUMBER') ?: '1').toInteger()
+def appBuild = appVersion.tokenize('.').collect { it.toInteger() }.inject(0) { sum, n -> sum * 100 + n }
 // Path of the signing key. Unset for test builds, which Android signs with a throwaway debug key.
 def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
 

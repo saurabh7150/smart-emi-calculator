@@ -44,8 +44,6 @@ jobs:
     name: Android app
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -70,6 +68,11 @@ jobs:
           keytool -genkeypair -keystore "$ANDROID_KEYSTORE_PATH" -alias check -keyalg RSA -keysize 2048 \
             -validity 1 -storepass throwaway -keypass throwaway -dname CN=check
           ./gradlew bundleRelease assembleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-bundle-throwaway-key
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk smart-emi-test.apk
       - uses: actions/upload-artifact@v7
         with:

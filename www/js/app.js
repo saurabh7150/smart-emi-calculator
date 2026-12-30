@@ -1,12 +1,13 @@
 import * as L from './engine.js';
-import { WHATSAPP, GST_ON_FEE, TYPES } from './config.js';
+import { WHATSAPP, WHATSAPP_IN_APP, GST_ON_FEE, TYPES } from './config.js';
 import { t, setLang, getLang } from './i18n.js';
 import { num, inr, pct, words, parse, span, when, monthName, thisMonth, esc } from './format.js';
 import { columns, lines, hideTip } from './charts.js';
 
 const $ = (id) => document.getElementById(id);
 // Printing is not available inside a frame or the Android/iOS shell.
-const framed = window.self !== window.top || !!window.Capacitor?.isNativePlatform?.();
+const native = !!window.Capacitor?.isNativePlatform?.();
+const framed = window.self !== window.top || native;
 const KEY = 'bf-smart-emi-v1';
 const TOOLS = { emi: 'emi', compare: 'compare', close: 'close-early', combine: 'combine', safe: 'safe-emi' };
 const ICONS = {
@@ -196,7 +197,7 @@ const slab = (k, big, sub, list, mid) => `<div class="slab" id="slab"><div class
 const note = (text, cls = '', extra = '') => `<div class="note ${cls}"><p>${esc(text)}</p>${extra}</div>`;
 const problem = (key) => ({ html: slab(t('bad'), '—', t(key)), peek: [t('bad'), '—'] });
 const btn = (act, label, cls = '') => `<button type="button" class="btn ${cls}" id="act-${act}" data-act="${act}">${esc(label)}</button>`;
-const wa = (text) => `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t('wa_hi') + ' ' + text)}">${esc(t('wa'))}</a>`;
+const wa = (text) => native && !WHATSAPP_IN_APP ? '' : `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t('wa_hi') + ' ' + text)}">${esc(t('wa'))}</a>`;
 const legend = (list, line) => `<div class="key">${list.map((s) => `<span><i class="${line ? 'ln' : ''}" style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
 const barRow = (name, value, parts, max) => `<div class="row"><div class="top"><span>${esc(name)}</span><b>${esc(value)}</b></div><div class="track">${parts.map((p) => `<i style="width:${Math.max(0, (100 * p.v) / max)}%;background:${p.c}"></i>`).join('')}</div></div>`;
 const table = (heads, rows, cls = '') => `<div class="scroll ${cls}" tabindex="0"><table><thead><tr>${heads.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.best ? 'best' : ''}">${r.cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -415,7 +416,7 @@ function render() {
   $('q').textContent = t('q_' + S.tool);
   $('lang').textContent = t('lang_btn'); $('lang').lang = getLang() === 'hi' ? 'en' : 'hi';
   $('reset').textContent = t('reset'); $('saved-label').textContent = t('saved');
-  $('legal').textContent = t('legal'); $('privacy').textContent = t('privacy');
+  $('legal').textContent = t('legal'); $('privacy').innerHTML = `${esc(t('privacy'))} <a href="privacy.html">${esc(t('privacy_link'))}</a>`;
   badge(); renderInputs(); renderResults();
 }
 function badge() { $('saved-count').hidden = !S.saved.length; $('saved-count').textContent = S.saved.length; }
