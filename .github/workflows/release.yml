@@ -14,8 +14,6 @@ jobs:
     name: Signed Android build
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
       - name: Check the version and the signing key

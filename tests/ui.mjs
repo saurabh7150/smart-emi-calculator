@@ -81,6 +81,13 @@ const jobs = [
     await p.click('#sched summary'); await p.click('[data-set=sched][data-val=month]'); assert.equal(await p.locator('#sched tbody tr').count(), 60);
     assert.equal(await p.locator('#sched tbody tr:last-child td:last-child').innerText(), '0');
   }],
+  ['store app: no WhatsApp or print button, privacy policy opens and returns', {}, async (p) => {
+    assert.ok(await p.locator('.wa').count());
+    await p.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true }; }); await p.reload(); await p.waitForSelector('#slab');
+    for (const tab of tabs) { await p.goto(url + '#' + tab); await p.waitForTimeout(60); assert.equal(await p.locator('.wa, #act-print').count(), 0, tab); }
+    await p.click('#privacy a'); assert.match(await p.innerText('h1'), /Privacy policy/);
+    await p.click('text=Back to the calculator'); await p.waitForSelector('#slab');
+  }],
   ['works offline after the first visit', {}, async (p, ctx) => {
     await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForTimeout(400); await ctx.setOffline(true); await p.reload(); assert.match(await big(p), /₹/);
   }],

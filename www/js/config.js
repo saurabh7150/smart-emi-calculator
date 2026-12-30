@@ -1,5 +1,7 @@
 /** Everything Bada Finance may want to change without touching the app's logic. */
 export const WHATSAPP = '918422013076';
+/** Show the WhatsApp button in the Android and iOS apps too? The website always shows it. App stores may treat an app that leads to loans as a loan app. */
+export const WHATSAPP_IN_APP = false;
 export const GST_ON_FEE = 18; // % GST added to the processing fee
 
 /** Starting values per loan type: loan in rupees, % a year, months, processing fee %. */

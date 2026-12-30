@@ -1,4 +1,5 @@
 # Every push: test, build the Android app and open it on an emulator.
+# Every push also keeps the latest store bundle in a draft release, which only people with write access can see.
 # On main, when all of that passes: update the shared test APK. Vercel publishes the website (vercel.json).
 name: Test and build
 
@@ -44,8 +45,6 @@ jobs:
     name: Android app
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -70,6 +69,11 @@ jobs:
           keytool -genkeypair -keystore "$ANDROID_KEYSTORE_PATH" -alias check -keyalg RSA -keysize 2048 \
             -validity 1 -storepass throwaway -keypass throwaway -dname CN=check
           ./gradlew bundleRelease assembleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-bundle-throwaway-key
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk smart-emi-test.apk
       - uses: actions/upload-artifact@v7
         with:
@@ -108,6 +112,30 @@ jobs:
           name: android-screenshot
           path: android-shot
           if-no-files-found: ignore
+
+  store-bundle:
+    name: Keep the store bundle
+    needs: [test, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: store-bundle-throwaway-key
+      - name: Replace the bundle in the "store-bundle" draft release
+        run: |
+          notes="Built from ${GITHUB_SHA}. Signed with a throwaway key: sign it again with the upload key before sending it to Google Play."
+          if gh release view store-bundle >/dev/null 2>&1; then
+            gh release upload store-bundle app-release.aab --clobber
+            gh release edit store-bundle --draft --notes "$notes"
+          else
+            gh release create store-bundle app-release.aab --draft --target "$GITHUB_SHA" --title "Store bundle, not signed for Google Play" --notes "$notes"
+          fi
 
   share-apk:
     name: Publish the test APK
